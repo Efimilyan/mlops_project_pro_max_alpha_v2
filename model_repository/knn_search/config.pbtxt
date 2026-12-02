@@ -1,0 +1,23 @@
+name: "knn_search"
+backend: "python"
+max_batch_size: 0
+
+input [
+  {
+    name: "ENCODER"
+    data_type: TYPE_STRING
+    dims: [ 2 ]
+  }
+]
+
+instance_group [
+  {
+    kind: KIND_CPU
+    count: 1
+  }
+]
+
+parameters: {
+  key: "index_path"
+  value: { string_value: "/index/index.faiss" }
+}

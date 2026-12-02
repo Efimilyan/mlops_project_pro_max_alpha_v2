@@ -1,0 +1,4 @@
+{
+  "embedding_dim": 512,
+  "top_k": 5
+}
