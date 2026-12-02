@@ -25,7 +25,7 @@ CATEGORY_NAMES = {
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Select Hit@5 queries and expected IDs")
+    parser = argparse.ArgumentParser(description="Select evaluation queries and expected IDs")
     parser.add_argument("--manifest", type=Path, default=ROOT / "artifacts" / "manifest.csv")
     parser.add_argument("--per-category", type=int, default=2)
     parser.add_argument("--out", type=Path, default=ROOT / "eval" / "queries.csv")

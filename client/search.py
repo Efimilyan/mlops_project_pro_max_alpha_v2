@@ -16,7 +16,7 @@ DATASET_DIR = ROOT / "data" / "raw" / "Stanford_Online_Products"
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Find the 5 most similar catalog photos")
+    parser = argparse.ArgumentParser(description="Find the most similar catalog photos")
     src = parser.add_mutually_exclusive_group(required=True)
     src.add_argument("--image", type=Path)
     src.add_argument("--image-id", type=int)

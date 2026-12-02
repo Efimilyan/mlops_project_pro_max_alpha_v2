@@ -4,22 +4,9 @@ max_batch_size: 0
 
 input [
   {
-    name: "EMBEDDING"
-    data_type: TYPE_FP32
-    dims: [ 512 ]
-  },
-  {
     name: "ENCODER"
     data_type: TYPE_STRING
     dims: [ 2 ]
-  }
-]
-
-output [
-  {
-    name: "NEIGHBOR_IDS"
-    data_type: TYPE_INT64
-    dims: [ 5 ]
   }
 ]
 

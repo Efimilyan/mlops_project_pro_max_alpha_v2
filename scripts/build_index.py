@@ -10,9 +10,6 @@ from pathlib import Path
 import faiss
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-K = 5
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build a FAISS index from saved embeddings")
@@ -37,7 +34,7 @@ def main() -> None:
     build_s = time.perf_counter() - t0
 
     probe = min(len(ids), 1000)
-    _, found = index.search(vecs[:probe], K)
+    _, found = index.search(vecs[:probe], 1)
     if not np.array_equal(found[:, 0], ids[:probe]):
         bad = int(np.sum(found[:, 0] != ids[:probe]))
         sys.exit(f"self-retrieval failed for {bad}/{probe} vectors")

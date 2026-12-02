@@ -5,14 +5,14 @@ import csv
 from pathlib import Path
 
 from sop_search.embedding import DEFAULT_MODEL, Embedder
-from sop_search.service import DEFAULT_URL, connect, search
+from sop_search.service import DEFAULT_URL, MODEL_NAME, OUTPUT_NAME, connect, search
 from sop_search.split import read_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Hit@5 on eval/queries.csv against the running Triton")
+    parser = argparse.ArgumentParser(description="Evaluate retrieval on eval/queries.csv against the running Triton")
     parser.add_argument("--queries", type=Path, default=ROOT / "eval" / "queries.csv")
     parser.add_argument("--out", type=Path, default=ROOT / "eval" / "results.csv")
     parser.add_argument("--manifest", type=Path, default=ROOT / "artifacts" / "manifest.csv")
@@ -29,6 +29,9 @@ def main() -> None:
 
     emb = Embedder(DEFAULT_MODEL)
     client = connect(args.url)
+    output = client.get_model_metadata(MODEL_NAME)["outputs"]
+    k = next(t["shape"][0] for t in output if t["name"] == OUTPUT_NAME)
+    hit_column = f"hit_at_{k}"
     vecs = emb.embed_paths([args.dataset_dir / q["path"] for q in queries])
 
     rows = []
@@ -43,7 +46,7 @@ def main() -> None:
                 "class_id": q["class_id"],
                 "returned_ids": " ".join(map(str, found)),
                 "returned_class_ids": " ".join(str(by_id[i].class_id) for i in found),
-                "hit_at_5": int(bool(ranks)),
+                hit_column: int(bool(ranks)),
                 "first_hit_rank": ranks[0] if ranks else "",
                 "query_in_index": int(qid in found),
             }
@@ -51,14 +54,14 @@ def main() -> None:
         mark = f"hit @{ranks[0]}" if ranks else "MISS"
         print(f"{qid:>7} class {q['class_id']:>6}: {found}  {mark}")
 
-    hits = sum(r["hit_at_5"] for r in rows)
+    hits = sum(r[hit_column] for r in rows)
     leaks = sum(r["query_in_index"] for r in rows)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with open(args.out, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
-    print(f"\nHit@5 = {hits}/{len(rows)} = {hits / len(rows):.3f}")
+    print(f"\nHit@{k} = {hits}/{len(rows)} = {hits / len(rows):.3f}")
     print(f"queries returned as their own neighbor (must be 0): {leaks}")
     print(f"wrote {args.out}")
 

@@ -27,7 +27,7 @@ def tile(img: Image.Image, lines: list[str], color: str) -> Image.Image:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Render a query and its 5 neighbors from Triton")
+    parser = argparse.ArgumentParser(description="Render a query and its nearest neighbors from Triton")
     parser.add_argument("--image-id", type=int, required=True)
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--manifest", type=Path, default=ROOT / "artifacts" / "manifest.csv")

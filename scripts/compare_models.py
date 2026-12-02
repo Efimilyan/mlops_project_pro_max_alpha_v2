@@ -12,7 +12,6 @@ from sop_search.embedding import MODELS, Embedder
 from sop_search.split import prototype_subset, read_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
-K = 5
 
 
 def top_k(index_vecs: np.ndarray, query_vecs: np.ndarray, k: int) -> np.ndarray:
@@ -22,7 +21,7 @@ def top_k(index_vecs: np.ndarray, query_vecs: np.ndarray, k: int) -> np.ndarray:
     return np.take_along_axis(pos, order, axis=1)
 
 
-def evaluate(name: str, catalog, queries, dataset_dir: Path, batch_size: int) -> dict:
+def evaluate(name: str, catalog, queries, dataset_dir: Path, batch_size: int, k: int) -> dict:
     t0 = time.perf_counter()
     emb = Embedder(name)
     load_s = time.perf_counter() - t0
@@ -37,10 +36,10 @@ def evaluate(name: str, catalog, queries, dataset_dir: Path, batch_size: int) ->
     cat_ids = np.array([p.image_id for p in catalog])
     cat_cls = np.array([p.class_id for p in catalog])
 
-    self_pos = top_k(cat_vecs, cat_vecs, K)
+    self_pos = top_k(cat_vecs, cat_vecs, 1)
     self_top1 = float(np.mean(cat_ids[self_pos[:, 0]] == cat_ids))
 
-    q_pos = top_k(cat_vecs, q_vecs, K)
+    q_pos = top_k(cat_vecs, q_vecs, k)
     q_cls = np.array([p.class_id for p in queries])
     hits = (cat_cls[q_pos] == q_cls[:, None]).any(axis=1)
     top1 = cat_cls[q_pos[:, 0]] == q_cls
@@ -54,7 +53,7 @@ def evaluate(name: str, catalog, queries, dataset_dir: Path, batch_size: int) ->
         "load_s": round(load_s, 1),
         "ms_per_image": round(1000 * cat_s / len(catalog), 1),
         "self_top1": self_top1,
-        "hit_at_5": round(float(hits.mean()), 3),
+        f"hit_at_{k}": round(float(hits.mean()), 3),
         "top1_same_product": round(float(top1.mean()), 3),
     }
 
@@ -77,9 +76,10 @@ def main() -> None:
     print(f"prototype: {len(catalog)} catalog, {len(queries)} queries, {n_products} products")
     print(f"torch threads: {torch.get_num_threads()}")
 
+    settings = json.loads((ROOT / "model_repository/knn_search/search.json").read_text())
     results = []
     for name in args.models:
-        r = evaluate(name, catalog, queries, args.dataset_dir, args.batch_size)
+        r = evaluate(name, catalog, queries, args.dataset_dir, args.batch_size, settings["top_k"])
         print(json.dumps(r))
         results.append(r)
 
