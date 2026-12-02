@@ -35,7 +35,7 @@ def main() -> None:
     for q, vec in zip(queries, vecs, strict=True):
         qid = int(q["query_id"])
         expected = {int(x) for x in q["expected_ids"].split()}
-        found = search(client, vec)
+        found = search(client, vec, emb.spec)
         ranks = [r for r, i in enumerate(found, start=1) if i in expected]
         rows.append(
             {

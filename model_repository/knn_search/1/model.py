@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import faiss
 import numpy as np
@@ -12,6 +13,8 @@ class TritonPythonModel:
         config = json.loads(args["model_config"])
         self.dim = int(config["input"][0]["dims"][0])
         index_path = config["parameters"]["index_path"]["string_value"]
+        metadata = json.loads(Path(index_path).with_suffix(".json").read_text())
+        self.encoder = [metadata["repo_id"].encode(), metadata["revision"].encode()]
         self.index = faiss.read_index(index_path)
         if self.index.d != self.dim:
             raise pb_utils.TritonModelException(
@@ -26,6 +29,11 @@ class TritonPythonModel:
     def execute(self, requests):
         responses = []
         for request in requests:
+            encoder = pb_utils.get_input_tensor_by_name(request, "ENCODER").as_numpy().tolist()
+            if encoder != self.encoder:
+                expected = b"@".join(self.encoder).decode()
+                responses.append(self._error(f"encoder mismatch: index requires {expected}"))
+                continue
             vec = pb_utils.get_input_tensor_by_name(request, "EMBEDDING").as_numpy()
             if vec.shape != (self.dim,):
                 responses.append(self._error(f"EMBEDDING must have shape [{self.dim}], got {list(vec.shape)}"))

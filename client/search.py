@@ -38,9 +38,10 @@ def main() -> None:
         image_path = args.image
         print(f"query: {image_path}")
 
-    vec = Embedder(args.model).embed_paths([image_path])[0]
+    embedder = Embedder(args.model)
+    vec = embedder.embed_paths([image_path])[0]
     try:
-        ids = search(connect(args.url), vec)
+        ids = search(connect(args.url), vec, embedder.spec)
     except InferenceServerException as e:
         sys.exit(f"server error: {e}")
 

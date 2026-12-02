@@ -41,7 +41,8 @@ def main() -> None:
     by_id = {p.image_id: p for p in photos}
     q = by_id[args.image_id]
     q_img = load_image(args.dataset_dir / q.path)
-    found = search(connect(args.url), Embedder(DEFAULT_MODEL).embed_images([q_img])[0])
+    embedder = Embedder(DEFAULT_MODEL)
+    found = search(connect(args.url), embedder.embed_images([q_img])[0], embedder.spec)
 
     tiles = [tile(q_img, [f"QUERY {q.image_id}", f"class {q.class_id}"], "blue")]
     for rank, i in enumerate(found, start=1):

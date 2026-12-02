@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import os
 from collections import defaultdict
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pytest
 from tritonclient.utils import InferenceServerException
 
+from sop_search.embedding import DEFAULT_MODEL, MODELS
 from sop_search.service import MODEL_NAME, connect, search
 from sop_search.split import ROLE_CATALOG, read_manifest, stable_rank
 
@@ -16,6 +18,7 @@ MANIFEST = ROOT / "artifacts" / "manifest.csv"
 DATASET_DIR = ROOT / "data" / "raw" / "Stanford_Online_Products"
 TRITON_URL = os.environ.get("TRITON_URL", "localhost:8000")
 DIM = 512
+ENCODER = MODELS[DEFAULT_MODEL]
 
 
 def _server_ready() -> bool:
@@ -69,7 +72,7 @@ def test_self_retrieval(manifest, client, embedder):
     vecs = embedder.embed_paths([DATASET_DIR / by_id[i].path for i in ids])
     failures = []
     for image_id, vec in zip(ids, vecs, strict=True):
-        found = search(client, vec)
+        found = search(client, vec, embedder.spec)
         assert len(found) == 5
         assert all(f in by_id and roles[f].role == ROLE_CATALOG for f in found), found
         if found[0] != image_id:
@@ -79,8 +82,8 @@ def test_self_retrieval(manifest, client, embedder):
 
 def test_wrong_dimension_is_rejected_then_valid_request_succeeds(client):
     with pytest.raises(InferenceServerException, match=r"Expected \[512\], got \[384\]"):
-        search(client, np.ones(384, dtype=np.float32))
-    found = search(client, valid_vector())
+        search(client, np.ones(384, dtype=np.float32), ENCODER)
+    found = search(client, valid_vector(), ENCODER)
     assert len(found) == 5
 
 
@@ -88,5 +91,12 @@ def test_nan_is_rejected_then_valid_request_succeeds(client):
     bad = valid_vector()
     bad[0] = np.nan
     with pytest.raises(InferenceServerException, match="NaN"):
-        search(client, bad)
-    assert len(search(client, valid_vector())) == 5
+        search(client, bad, ENCODER)
+    assert len(search(client, valid_vector(), ENCODER)) == 5
+
+
+@pytest.mark.parametrize("change", [{"revision": "other-revision"}, {"repo_id": "other/model"}])
+def test_wrong_encoder_is_rejected_for_valid_dimension(client, change):
+    with pytest.raises(InferenceServerException, match="encoder mismatch"):
+        search(client, valid_vector(), replace(ENCODER, **change))
+    assert len(search(client, valid_vector(), ENCODER)) == 5

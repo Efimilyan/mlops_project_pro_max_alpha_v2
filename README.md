@@ -160,7 +160,8 @@ Stanford Online Products, официальный архив `Stanford_Online_Pro
 - Индекс: `faiss.IndexIDMap2(faiss.IndexFlatIP(512))`, точный поиск. В индексе хранятся
   сами `image_id` (`add_with_ids`), поэтому сервер возвращает постоянные ID,
   а не номера строк FAISS.
-- Вход `EMBEDDING` FP32 `[512]`, выход `NEIGHBOR_IDS` INT64 `[5]`, `max_batch_size: 0`.
+- Клиент передаёт `EMBEDDING` FP32 `[512]` и `ENCODER` BYTES `[2]` (репозиторий Hugging Face и ревизия модели). Сервер сверяет оба значения с `index.json` рядом с загруженным индексом и возвращает ошибку при несовпадении.
+- Выход `NEIGHBOR_IDS` INT64 `[5]`, `max_batch_size: 0`.
 - **Проверка размерности** делается в `config.pbtxt` (`dims: [ 512 ]`): Triton отклоняет
   вектор другой длины до вызова `model.py`. `model.py` дополнительно проверяет форму
   и NaN/Inf, а при старте сверяет размерность индекса с конфигом.
